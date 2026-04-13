@@ -1,0 +1,7 @@
+cd "C:\ASAP Job Prep\Lang Chain Project\ai-council\frontend"
+python -m http.server 3000
+
+
+
+
+http://localhost:3000

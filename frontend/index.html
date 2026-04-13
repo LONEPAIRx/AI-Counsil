@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Council</title>
+    <meta name="description" content="AI Council — Multi-model AI comparison project for Aman.">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/dark-mode.css">
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='black'/><text y='65' x='10' font-family='sans-serif' font-weight='bold' font-size='55' fill='white'>AI</text></svg>">
+</head>
+<body class="minimal-bw">
+    <!-- ==================== INTRO OVERLAY ==================== -->
+    <div id="intro-overlay">
+        <div class="intro-content">
+            <h1 class="intro-greeting"><i>hello</i> Aman</h1>
+            <p class="intro-subtitle">The power of Unlimited LLM's in your local machine</p>
+            <button class="begin-btn" id="begin-btn">Begin</button>
+        </div>
+    </div>
+
+    <div id="app">
+
+        <!-- ==================== HEADER ==================== -->
+        <header class="header">
+            <div class="header-left">
+                <button class="header-btn" id="sidebar-toggle" title="Toggle Sidebar">☰</button>
+                <div class="logo">
+                    <span>AI Council</span>
+                </div>
+                <div class="header-modes">
+                    <button class="mode-btn active" data-mode="battle">⚔️ Battle</button>
+                    <button class="mode-btn" data-mode="document">📄 Document</button>
+                    <button class="mode-btn" data-mode="chat">💬 Chat</button>
+                </div>
+            </div>
+            <div class="header-right">
+                <select id="ollama-model-select" class="header-btn" style="width: auto; padding: 0 8px; font-size: 0.78rem; background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; font-family: var(--font-primary);" title="Select Ollama Model">
+                    <option value="llama3">llama3</option>
+                </select>
+                <button class="header-btn" id="settings-btn" title="Settings">⚙️</button>
+                <button class="header-btn" id="theme-toggle" title="Toggle Theme">☀️</button>
+            </div>
+        </header>
+
+        <!-- ==================== METRICS BAR ==================== -->
+        <div class="metrics-bar">
+            <div class="metric-item">
+                <span class="metric-label">CPU</span>
+                <div class="metric-bar-container">
+                    <div class="metric-bar-fill cpu" id="cpu-bar" style="width: 0%"></div>
+                </div>
+                <span class="metric-value cpu" id="cpu-value">--%</span>
+                <span class="metric-value temp hidden" id="cpu-temp"></span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">RAM</span>
+                <div class="metric-bar-container">
+                    <div class="metric-bar-fill ram" id="ram-bar" style="width: 0%"></div>
+                </div>
+                <span class="metric-value ram" id="ram-value">--/--GB</span>
+            </div>
+            <div class="metric-item" id="gpu-metric">
+                <span class="metric-label">GPU</span>
+                <div class="metric-bar-container">
+                    <div class="metric-bar-fill gpu" id="gpu-bar" style="width: 0%"></div>
+                </div>
+                <span class="metric-value gpu" id="gpu-value">--%</span>
+                <span class="metric-value temp" id="gpu-temp">--°C</span>
+                <span class="metric-label" id="gpu-name" style="font-size: 0.7rem; color: var(--text-muted);"></span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Disk</span>
+                <div class="metric-bar-container">
+                    <div class="metric-bar-fill disk" id="disk-bar" style="width: 0%"></div>
+                </div>
+                <span class="metric-value disk" id="disk-value">--/--GB</span>
+            </div>
+        </div>
+
+        <!-- ==================== MAIN LAYOUT ==================== -->
+        <div class="main-layout">
+
+            <!-- ===== SIDEBAR (History) ===== -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <span class="sidebar-title">History</span>
+                    <button class="new-chat-btn" id="new-chat-btn">+ New</button>
+                </div>
+                <div class="history-list" id="history-list">
+                    <div class="empty-state" style="padding: 24px 16px;">
+                        <div class="empty-state-icon">💬</div>
+                        <div class="empty-state-text">No conversations yet</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- ===== CONTENT AREA ===== -->
+            <main class="content-area">
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <div class="input-row">
+                        <div class="input-wrapper">
+                            <textarea class="input-field" id="prompt-input" 
+                                      placeholder="Ask anything... Compare how GPT-4, Gemini, and your local model respond."
+                                      rows="1"></textarea>
+                        </div>
+                        <button class="ask-btn" id="ask-btn">▶ Ask</button>
+                        <button class="stop-btn hidden" id="stop-btn"><span>⬛</span> Stop</button>
+                    </div>
+                    <div class="input-toolbar">
+                        <!-- Templates -->
+                        <div class="dropdown">
+                            <button class="toolbar-btn" id="templates-btn">
+                                <span>📋</span>
+                                <span>Templates</span>
+                                <span style="opacity: 0.4;">▾</span>
+                            </button>
+                            <div class="dropdown-menu" id="templates-menu">
+                                <button class="dropdown-item" onclick="App.applyTemplate('code_review')"><span class="dropdown-item-icon">🔍</span> Code Review</button>
+                                <button class="dropdown-item" onclick="App.applyTemplate('eli5')"><span class="dropdown-item-icon">👶</span> Explain Like I'm 5</button>
+                                <button class="dropdown-item" onclick="App.applyTemplate('debug')"><span class="dropdown-item-icon">🐛</span> Debug This</button>
+                                <button class="dropdown-item" onclick="App.applyTemplate('summarize')"><span class="dropdown-item-icon">📝</span> Summarize</button>
+                                <button class="dropdown-item" onclick="App.applyTemplate('translate')"><span class="dropdown-item-icon">🌐</span> Translate</button>
+                                <button class="dropdown-item" onclick="App.applyTemplate('essay_writing')"><span class="dropdown-item-icon">✍️</span> Essay Writing</button>
+                            </div>
+                        </div>
+
+                        <!-- Upload Doc -->
+                        <button class="toolbar-btn" id="upload-btn">
+                            <span>📎</span>
+                            <span>Upload Doc</span>
+                        </button>
+
+                        <!-- RAG Toggle -->
+                        <button class="toolbar-btn" id="rag-toggle">
+                            <span>📚</span>
+                            <span>RAG: <span class="rag-status">OFF</span></span>
+                        </button>
+
+                        <div class="toolbar-separator"></div>
+
+                        <!-- Model Toggles -->
+                        <div class="model-toggles">
+                            <button class="model-toggle" data-model="gpt4">
+                                <span class="toggle-dot"></span>
+                                <span>GPT-4o</span>
+                            </button>
+                            <button class="model-toggle" data-model="gemini">
+                                <span class="toggle-dot"></span>
+                                <span>Gemini</span>
+                            </button>
+                            <button class="model-toggle enabled" data-model="ollama">
+                                <span class="toggle-dot"></span>
+                                <span>Ollama</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Prompt History Chips -->
+                    <div class="prompt-chips" id="prompt-chips"></div>
+                </div>
+
+                <!-- Response Area -->
+                <div class="response-area">
+                    <div class="response-columns">
+
+                        <!-- GPT-4 Column -->
+                        <div class="response-column hidden" id="col-gpt4">
+                            <div class="column-header">
+                                <div class="column-model-info">
+                                    <span class="column-model-dot"></span>
+                                    <span class="column-model-name" title="Click for model info">GPT-4o</span>
+                                </div>
+                                <span class="column-status" id="status-gpt4">Ready</span>
+                            </div>
+                            <div class="column-body" id="response-gpt4">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">💭</div>
+                                    <div class="empty-state-text">Waiting for a question...</div>
+                                </div>
+                            </div>
+                            <div class="column-footer">
+                                <div class="column-metrics">
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⏱</span>
+                                        <span class="column-metric-value" id="time-gpt4">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">📊</span>
+                                        <span class="column-metric-value" id="tokens-gpt4">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⚡</span>
+                                        <span class="column-metric-value" id="tps-gpt4">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">💰</span>
+                                        <span class="column-metric-value" id="cost-gpt4">--</span>
+                                    </div>
+                                    <span class="column-score hidden" id="score-gpt4"></span>
+                                </div>
+                                <div class="column-actions">
+                                    <button class="column-action-btn vote-btn" data-model="gpt4" onclick="App.voteResponse('gpt4')" title="Vote best">👍</button>
+                                    <button class="column-action-btn" onclick="App.copyResponse('gpt4')" title="Copy">📋</button>
+                                    <button class="column-action-btn" onclick="App.expandResponse('gpt4')" title="Expand">⛶</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gemini Column -->
+                        <div class="response-column hidden" id="col-gemini">
+                            <div class="column-header">
+                                <div class="column-model-info">
+                                    <span class="column-model-dot"></span>
+                                    <span class="column-model-name" title="Click for model info">Gemini Pro</span>
+                                </div>
+                                <span class="column-status" id="status-gemini">Ready</span>
+                            </div>
+                            <div class="column-body" id="response-gemini">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">💭</div>
+                                    <div class="empty-state-text">Waiting for a question...</div>
+                                </div>
+                            </div>
+                            <div class="column-footer">
+                                <div class="column-metrics">
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⏱</span>
+                                        <span class="column-metric-value" id="time-gemini">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">📊</span>
+                                        <span class="column-metric-value" id="tokens-gemini">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⚡</span>
+                                        <span class="column-metric-value" id="tps-gemini">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">💰</span>
+                                        <span class="column-metric-value" id="cost-gemini">--</span>
+                                    </div>
+                                    <span class="column-score hidden" id="score-gemini"></span>
+                                </div>
+                                <div class="column-actions">
+                                    <button class="column-action-btn vote-btn" data-model="gemini" onclick="App.voteResponse('gemini')" title="Vote best">👍</button>
+                                    <button class="column-action-btn" onclick="App.copyResponse('gemini')" title="Copy">📋</button>
+                                    <button class="column-action-btn" onclick="App.expandResponse('gemini')" title="Expand">⛶</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ollama Column -->
+                        <div class="response-column" id="col-ollama">
+                            <div class="column-header">
+                                <div class="column-model-info">
+                                    <span class="column-model-dot"></span>
+                                    <span class="column-model-name" title="Click for model info">Ollama</span>
+                                </div>
+                                <span class="column-status" id="status-ollama">Ready</span>
+                            </div>
+                            <div class="column-body" id="response-ollama">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">💭</div>
+                                    <div class="empty-state-text">Waiting for a question...</div>
+                                </div>
+                            </div>
+                            <div class="column-footer">
+                                <div class="column-metrics">
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⏱</span>
+                                        <span class="column-metric-value" id="time-ollama">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">📊</span>
+                                        <span class="column-metric-value" id="tokens-ollama">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">⚡</span>
+                                        <span class="column-metric-value" id="tps-ollama">--</span>
+                                    </div>
+                                    <div class="column-metric">
+                                        <span class="column-metric-icon">💰</span>
+                                        <span class="column-metric-value" id="cost-ollama">--</span>
+                                    </div>
+                                    <span class="column-score hidden" id="score-ollama"></span>
+                                </div>
+                                <div class="column-actions">
+                                    <button class="column-action-btn vote-btn" data-model="ollama" onclick="App.voteResponse('ollama')" title="Vote best">👍</button>
+                                    <button class="column-action-btn" onclick="App.copyResponse('ollama')" title="Copy">📋</button>
+                                    <button class="column-action-btn" onclick="App.expandResponse('ollama')" title="Expand">⛶</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Judge Banner -->
+                    <div class="judge-banner hidden" id="judge-banner">
+                        <span class="judge-banner-icon">🏆</span>
+                        <span class="judge-banner-text">Waiting for judge...</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+        <!-- Settings Modal -->
+        <div class="modal-overlay" id="settings-overlay">
+            <div class="modal">
+                <div class="modal-header">
+                    <span class="modal-title">⚙️ Settings</span>
+                    <button class="modal-close" id="modal-close">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="system-prompt-editor">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem;">System Prompt</label>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+                            This prompt is prepended to every request sent to all models.
+                        </p>
+                        <textarea class="system-prompt-textarea" id="system-prompt-input" 
+                                  placeholder="You are a helpful assistant. Be concise and accurate."></textarea>
+                    </div>
+                    <div style="margin-top: 24px;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem;">Backend URL</label>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+                            Change this to your ngrok URL for sharing demos.
+                        </p>
+                        <input type="text" class="input-field" id="backend-url-input" 
+                               value="http://localhost:8000" style="min-height: 40px;">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="toolbar-btn" onclick="App.closeSettings()">Cancel</button>
+                    <button class="new-chat-btn" id="save-system-prompt">Save Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Modal -->
+        <div class="modal-overlay" id="upload-overlay">
+            <div class="modal">
+                <div class="modal-header">
+                    <span class="modal-title">📎 Document Manager</span>
+                    <button class="modal-close" onclick="App.closeUploadModal()">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="upload-area" id="upload-area">
+                        <div class="upload-area-icon">📎</div>
+                        <div class="upload-area-text">Drop files here or click to upload</div>
+                        <div class="upload-area-hint">PDF, TXT, MD, CSV — Max 50MB</div>
+                    </div>
+                    <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv" class="hidden">
+                    <div class="doc-list" id="doc-list">
+                        <div style="color: var(--text-muted); font-size: 0.8rem; padding: 8px;">No documents uploaded</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fullscreen Overlay -->
+        <div class="fullscreen-overlay" id="fullscreen-overlay">
+            <div class="fullscreen-header">
+                <span class="modal-title" id="fullscreen-title">Model Response</span>
+                <button class="modal-close" id="fullscreen-close">✕</button>
+            </div>
+            <div class="fullscreen-body" id="fullscreen-body"></div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toast-container"></div>
+
+    </div>
+
+    <!-- ==================== SCRIPTS ==================== -->
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/streaming.js"></script>
+    <script src="js/metrics-panel.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/document-mode.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
